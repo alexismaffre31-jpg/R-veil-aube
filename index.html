@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aube</title>
+<meta name="description" content="Réveil simulateur d'aube pour iPhone : l'écran passe du noir au rouge, à l'orange puis au blanc chaud, puis des chants d'oiseaux montent doucement.">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aube">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#0b0706;--panel:#16100e;--line:#2a1f1b;--ink:#f4e8dc;--mute:#a8948a;--acc:#ff9448}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#setup{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + 20px)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h1{font-size:34px;line-height:1.05;font-weight:650;margin:0}
+#eta{color:var(--mute);font-size:15px;text-align:right}
+.hero{margin:18px 0 6px;text-align:center}
+.hero label{color:var(--mute);font-size:15px}
+#wake{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:100px;background:none;border:0;color:var(--ink);font:200 clamp(60px,19vw,80px)/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.02em;padding:4px 0}
+#wake::-webkit-date-and-time-value{text-align:center}
+#wake::-webkit-calendar-picker-indicator{display:none}
+.sky{display:grid;grid-template-columns:7fr 3fr;height:128px;border-radius:22px;overflow:hidden}
+.dawn{background:linear-gradient(90deg,#000 0%,#1a0000 12%,#5a0800 30%,#b82200 50%,#e85010 65%,#ff8c2a 80%,#ffc070 92%,#fff0d8)}
+.birds{background:#fff0d8;display:flex;align-items:center;justify-content:space-evenly;padding:0 8px}
+.birds i{width:3px;border-radius:2px;background:#7a3d18}
+.ticks{display:grid;grid-template-columns:7fr 3fr;margin-top:8px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.3}
+.ticks b{display:block;color:var(--ink);font-size:16px;font-weight:600}
+.ticks>div{display:flex;justify-content:space-between;gap:8px}
+.ticks>div:first-child span:last-child{text-align:right;padding-right:8px}
+.ticks>div:last-child{justify-content:flex-end;text-align:right}
+</style>
+<main id="setup">
+  <div class="top"><h1>Aube</h1><div id="eta"></div></div>
+  <div class="hero"><label for="wake">Heure du réveil</label><input type="time" id="wake" value="07:00"></div>
+  <div class="sky" aria-hidden="true"><div class="dawn"></div><div class="birds" id="bars"></div></div>
+  <div class="ticks">
+    <div><span><b id="t0">06:30</b>début de l'aube</span><span><b id="t1">07:00</b>réveil</span></div>
+    <div><span><b id="t2">07:03</b>plein chant</span></div>
+  </div>
+
+<style>
+.set{margin-top:26px;border-top:1px solid var(--line)}
+.row{padding:14px 0;border-bottom:1px solid var(--line)}
+.lab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:17px}
+.lab output{color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
+.hint{color:var(--mute);font-size:14px;margin:2px 0 0}
+input[type=range]{width:100%;height:44px;margin:4px 0 0;accent-color:var(--acc)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;margin-top:10px;padding:4px;background:var(--panel);border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:10px;background:none;color:var(--mute);font-size:15px;padding:0 6px}
+.seg button[aria-pressed=true]{background:#2e211c;color:var(--ink);font-weight:600}
+.acts{display:grid;gap:10px;margin-top:24px}
+.btn{min-height:58px;border-radius:18px;border:0;font-size:18px;font-weight:600}
+.main{background:var(--acc);color:#1c0b02}
+.ghost{background:var(--panel);color:var(--ink)}
+.tips{margin-top:24px;color:var(--mute);font-size:15px}
+.tips summary{color:var(--ink);font-size:17px;font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.tips ul{padding-left:20px;margin:4px 0 0}
+.tips li{margin:8px 0}
+.tips b{color:var(--ink);font-weight:600}
+</style>
+  <section class="set">
+    <div class="row"><div class="lab"><label for="dawn">Durée de l'aube</label><output id="o-dawn"></output></div><input type="range" id="dawn" min="5" max="60" step="5" value="30"></div>
+    <div class="row"><div class="lab"><label for="ramp">Montée des oiseaux</label><output id="o-ramp"></output></div><p class="hint">Temps pour passer du silence au volume choisi.</p><input type="range" id="ramp" min="1" max="10" step="1" value="3"></div>
+    <div class="row"><div class="lab"><label for="vol">Volume des oiseaux</label><output id="o-vol"></output></div><input type="range" id="vol" min="10" max="100" step="5" value="70"></div>
+    <div class="row"><div class="lab"><span>Snooze</span></div><div class="seg" id="snz"></div></div>
+    <div class="row"><div class="lab"><span>Horloge pendant la nuit</span></div><div class="seg" id="clk"></div></div>
+  </section>
+  <div class="acts">
+    <button class="btn main" id="arm" type="button">Activer le réveil</button>
+    <button class="btn ghost" id="test" type="button">Tester en 1 minute</button>
+  </div>
+  <details class="tips"><summary>Avant de dormir</summary>
+    <ul>
+      <li><b>Laisse la page ouverte et ne verrouille pas l'iPhone.</b> Une page web ne peut pas rallumer un écran éteint : l'écran reste donc éveillé, mais entièrement noir. Sur un écran OLED, un pixel noir est éteint.</li>
+      <li><b>Monte le volume avant de dormir.</b> La page ne peut pas le régler. Fais un test avec le mode silencieux activé pour vérifier qu'on entend bien les oiseaux. Évite de lancer de la musique après avoir activé le réveil : elle peut couper le son de la page.</li>
+      <li><b>Désactive le mode Économie d'énergie.</b> Il force le verrouillage automatique au bout de 30 secondes.</li>
+      <li><b>La lumière maximale suit la luminosité de l'écran.</b> Pour une aube plus forte, une automatisation Raccourcis à l'heure du début de l'aube peut régler la luminosité à 100 %.</li>
+      <li><b>Ajoute la page à l'écran d'accueil</b> (Partager, puis « Sur l'écran d'accueil ») : elle s'ouvre alors en plein écran, sans les barres de Safari.</li>
+    </ul>
+  </details>
+</main>
+
+<style>
+#night{position:fixed;inset:0;z-index:5;background:#000;display:none;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation;transition:background-color 1.5s linear}
+#night.on{display:block}
+#clock{position:absolute;left:50%;top:40%;text-align:center;transform:translate(-50%,-50%);transition:opacity .8s,color 1.5s,transform 2s;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none}
+#ctime{font:200 56px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.02em}
+#night.big #ctime{font-size:96px}
+#csub{font-size:15px;margin-top:8px;min-height:1.5em}
+#msg{position:absolute;top:calc(env(safe-area-inset-top) + 18px);left:16px;right:16px;text-align:center;font-size:16px;font-weight:600;color:#3b1c0a}
+#panel{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);max-width:480px;margin:0 auto;padding:16px;border-radius:20px;background:rgba(0,0,0,.62);color:#b4563a;font-size:15px}
+#panel p{margin:0 0 6px}
+#pstat{color:#8e4129}
+.pb{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pb button{min-height:48px;border-radius:14px;border:1px solid #6a2814;background:none;color:#c25e40;font-size:15px}
+#ringui,#doneui{position:absolute;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:0 calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 20px);display:grid;gap:12px;color:#3b1c0a}
+#ringui button,#doneui button{border:0;border-radius:24px;font-weight:600}
+.snz{min-height:104px;font-size:28px;background:rgba(80,36,8,.14);color:#3b1c0a}
+.stp{min-height:68px;font-size:20px;background:#3b1c0a;color:#fff2e2}
+.alt{min-height:56px;font-size:18px;background:rgba(80,36,8,.14);color:#3b1c0a}
+.hello{font-size:34px;font-weight:650;margin:0;line-height:1.1}
+#dnote{margin:0 0 4px;font-size:15px}
+@media (max-height:520px){
+  #clock{top:30%}
+  #night.big #ctime{font-size:72px}
+  #ringui,#doneui{grid-template-columns:1fr 1fr;max-width:720px}
+  .snz,.stp{min-height:80px;font-size:22px}
+  #doneui p{grid-column:1/-1}
+  .hello{font-size:26px}
+}
+</style>
+<div id="night" aria-live="polite">
+  <div id="msg"></div>
+  <div id="clock"><div id="ctime"></div><div id="csub"></div></div>
+  <div id="panel" hidden><p id="pinfo"></p><p id="pstat"></p><div class="pb"><button id="off" type="button">Désactiver</button><button id="close" type="button">Fermer</button></div></div>
+  <div id="ringui" hidden><button class="snz" id="snooze" type="button">Snooze</button><button class="stp" id="stop" type="button">Arrêter</button></div>
+  <div id="doneui" hidden><p class="hello" id="hello">Bonjour</p><p id="dnote"></p><button class="stp" id="again" type="button">Réarmer</button><button class="alt" id="back" type="button">Réglages</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='aube.v1',RUN='aube.run';
+const DEF={wake:'07:00',dawn:30,ramp:3,vol:70,snooze:9,clock:0};
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const cfg=Object.assign({},DEF,ls.get(KEY)||{});
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
+const hm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const A={ctx:null,timer:null,voices:[]};
+const SNZ_P=.62;
+
+/* ---------- Couleurs de l'aube : noir → rouge → orange → blanc chaud ---------- */
+const STOPS=[[0,[0,0,0]],[.12,[26,0,0]],[.3,[90,8,0]],[.5,[184,34,0]],[.65,[232,80,16]],[.8,[255,140,42]],[.92,[255,192,112]],[1,[255,240,216]]];
+function col(p){p=Math.max(0,Math.min(1,p));for(let i=1;i<STOPS.length;i++){const [a,ca]=STOPS[i-1],[b,cb]=STOPS[i];if(p<=b){const t=(p-a)/(b-a);return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t))}}return STOPS[STOPS.length-1][1]}
+function nextWake(s){const [h,m]=s.split(':').map(Number),n=new Date(),d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m,0,0);if(d<=n)d.setDate(d.getDate()+1);return d.getTime()}
+function dur(ms){const m=Math.max(0,Math.round(ms/6e4));return m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'):m+' min'}
+
+/* ---------- Réglages ---------- */
+const wakeIn=$('#wake'),R={dawn:$('#dawn'),ramp:$('#ramp'),vol:$('#vol')};
+wakeIn.value=cfg.wake;for(const k in R)R[k].value=cfg[k];
+$('#bars').innerHTML=Array.from({length:12},(_,i)=>`<i style="height:${10+i*6+(i%3)*5}px"></i>`).join('');
+const SEG={snz:['snooze',[5,9,10,15],v=>v+' min'],clk:['clock',[0,1,2],v=>['Très faible','Faible','Au toucher'][v]]};
+function seg(id){const [k,vals,f]=SEG[id];$('#'+id).innerHTML=vals.map(v=>`<button type="button" data-v="${v}" aria-pressed="${cfg[k]===v}">${f(v)}</button>`).join('')}
+for(const id in SEG){seg(id);$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg[SEG[id][0]]=+b.dataset.v;ls.set(KEY,cfg);seg(id)})}
+function refresh(){
+  $('#o-dawn').textContent=cfg.dawn+' min';$('#o-ramp').textContent=cfg.ramp+' min';$('#o-vol').textContent=cfg.vol+' %';
+  const w=nextWake(cfg.wake);
+  $('#t0').textContent=hm(w-cfg.dawn*6e4);$('#t1').textContent=hm(w);$('#t2').textContent=hm(w+cfg.ramp*6e4);
+  $('#eta').textContent='Réveil dans '+dur(w-Date.now());
+  $('#arm').textContent='Activer le réveil de '+hm(w);
+}
+function paint(){if(wakeIn.value)cfg.wake=wakeIn.value;for(const k in R)cfg[k]=+R[k].value;ls.set(KEY,cfg);refresh()}
+[wakeIn,...Object.values(R)].forEach(el=>{el.addEventListener('input',paint);el.addEventListener('change',paint)});
+
+/* ---------- Garder l'écran éveillé (Wake Lock + vidéo de secours) ---------- */
+const vid=document.createElement('video');
+vid.setAttribute('playsinline','');vid.setAttribute('webkit-playsinline','');vid.preload='auto';
+vid.src='data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAYQbW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAD6AAAB9AAAQAAAQAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAp10cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAABAAAAAAAAB9AAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAABAAAAAQAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAABAAAABAAAAAAIVbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAABAAAAAgABVxAAAAAAALWhkbHIAAAAAAAAAAHZpZGUAAAAAAAAAAAAAAABWaWRlb0hhbmRsZXIAAAABwG1pbmYAAAAUdm1oZAAAAAEAAAAAAAAAAAAAACRkaW5mAAAAHGRyZWYAAAAAAAAAAQAAAAx1cmwgAAAAAQAAAYBzdGJsAAAAvHN0c2QAAAAAAAAAAQAAAKxhdmMxAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAABAAEABIAAAASAAAAAAAAAABFUxhdmM2MC4zMS4xMDIgbGlieDI2NAAAAAAAAAAAAAAAGP//AAAAMmF2Y0MBZAAK/+EAF2dkAAqs2V7ARAAAAwAEAAADABA8SJZYAQAEaO+8sP34+AAAAAAQcGFzcAAAAAEAAAABAAAAFGJ0cnQAAAAAAAAL7AAAC+wAAAAYc3R0cwAAAAAAAAABAAAABAAAIAAAAAAUc3RzcwAAAAAAAAABAAAAAQAAAChjdHRzAAAAAAAAAAMAAAABAABAAAAAAAEAAIAAAAAAAgAAIAAAAAAoc3RzYwAAAAAAAAACAAAAAQAAAAIAAAABAAAAAgAAAAEAAAABAAAAJHN0c3oAAAAAAAAAAAAAAAQAAALUAAAADQAAAA0AAAANAAAAHHN0Y28AAAAAAAAAAwAABkAAAAk2AAAJUwAAAp10cmFrAAAAXHRraGQAAAADAAAAAAAAAAAAAAACAAAAAAAAB9AAAAAAAAAAAAAAAAEBAAAAAAEAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAkZWR0cwAAABxlbHN0AAAAAAAAAAEAAAfQAAAEAAABAAAAAAIVbWRpYQAAACBtZGhkAAAAAAAAAAAAAAAAAAAfQAAAQoBVxAAAAAAALWhkbHIAAAAAAAAAAHNvdW4AAAAAAAAAAAAAAABTb3VuZEhhbmRsZXIAAAABwG1pbmYAAAAQc21oZAAAAAAAAAAAAAAAJGRpbmYAAAAcZHJlZgAAAAAAAAABAAAADHVybCAAAAABAAABhHN0YmwAAAB+c3RzZAAAAAAAAAABAAAAbm1wNGEAAAAAAAAAAQAAAAAAAAAAAAEAEAAAAAAfQAAAAAAANmVzZHMAAAAAA4CAgCUAAgAEgICAF0AVAAAAAAAfQAAAAT8FgICABRWIVuUABoCAgAECAAAAFGJ0cnQAAAAAAAAfQAAAAT8AAAAgc3R0cwAAAAAAAAACAAAAEAAABAAAAAABAAACgAAAADRzdHNjAAAAAAAAAAMAAAABAAAAAQAAAAEAAAACAAAABAAAAAEAAAADAAAADAAAAAEAAABYc3RzegAAAAAAAAAAAAAAEQAAABUAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAAHHN0Y28AAAAAAAAAAwAACSEAAAlDAAAJYAAAABpzZ3BkAQAAAHJvbGwAAAACAAAAAf//AAAAHHNiZ3AAAAAAcm9sbAAAAAEAAAARAAAAAQAAAGJ1ZHRhAAAAWm1ldGEAAAAAAAAAIWhkbHIAAAAAAAAAAG1kaXJhcHBsAAAAAAAAAAAAAAAALWlsc3QAAAAlqXRvbwAAAB1kYXRhAAAAAQAAAABMYXZmNjAuMTYuMTAwAAAACGZyZWUAAANYbWRhdAAAArkGBf//tdxF6b3m2Ui3lizYINkj7u94MjY0IC0gY29yZSAxNjQgcjMxMDggMzFlMTlmOSAtIEguMjY0L01QRUctNCBBVkMgY29kZWMgLSBDb3B5bGVmdCAyMDAzLTIwMjMgLSBodHRwOi8vd3d3LnZpZGVvbGFuLm9yZy94MjY0Lmh0bWwgLSBvcHRpb25zOiBjYWJhYz0xIHJlZj0xIGRlYmxvY2s9MTotMzotMyBhbmFseXNlPTB4MzoweDMgbWU9aGV4IHN1Ym1lPTIgcHN5PTEgcHN5X3JkPTIuMDA6MC43MCBtaXhlZF9yZWY9MCBtZV9yYW5nZT0xNiBjaHJvbWFfbWU9MSB0cmVsbGlzPTAgOHg4ZGN0PTEgY3FtPTAgZGVhZHpvbmU9MjEsMTEgZmFzdF9wc2tpcD0xIGNocm9tYV9xcF9vZmZzZXQ9MCB0aHJlYWRzPTEgbG9va2FoZWFkX3RocmVhZHM9MSBzbGljZWRfdGhyZWFkcz0wIG5yPTAgZGVjaW1hdGU9MSBpbnRlcmxhY2VkPTAgYmx1cmF5X2NvbXBhdD0wIHN0aXRjaGFibGU9MSBjb25zdHJhaW5lZF9pbnRyYT0wIGJmcmFtZXM9MyBiX3B5cmFtaWQ9MiBiX2FkYXB0PTEgYl9iaWFzPTAgZGlyZWN0PTEgd2VpZ2h0Yj0xIG9wZW5fZ29wPTAgd2VpZ2h0cD0xIGtleWludD0yNTAga2V5aW50X21pbj0yIHNjZW5lY3V0PTQwIGludHJhX3JlZnJlc2g9MCByY19sb29rYWhlYWQ9MTAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4yMACAAAAAE2WIhAAazn/s/8JV/9j2RKK///EAAAAJQZojGIMZz/7w3gIATGF2YzYwLjMxLjEwMgACMEAOAAAACUGeQUIM5z+MgQEYIAcBGCAHARggBwEYIAcAAAAJAZ5iRBjOf5KAARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAHARggBwEYIAcBGCAH';
+vid.style.cssText='position:fixed;left:-10px;top:-10px;width:2px;height:2px;opacity:.01;pointer-events:none';
+vid.addEventListener('timeupdate',()=>{if(vid.currentTime>1.2)vid.currentTime=.1});
+vid.addEventListener('ended',()=>{vid.currentTime=0;if(run&&run.state!=='done')vid.play().catch(()=>{})});
+document.body.append(vid);
+let wl=null;
+function awakeOn(){
+  try{const p=vid.play();if(p)p.catch(()=>{})}catch(e){}
+  if('wakeLock' in navigator&&!wl){
+    navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null;stat()});stat()}).catch(()=>stat());
+  }
+  stat();
+}
+function awakeOff(){vid.pause();if(wl){wl.release().catch(()=>{});wl=null}}
+
+/* ---------- Audio ---------- */
+let keep=null;
+function silentWav(){const sr=8000,n=sr,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function impulse(c,sec){const n=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}return b}
+function build(c){
+  A.ctx=c;
+  A.master=c.createGain();A.master.gain.value=0;
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-12;comp.knee.value=12;comp.ratio.value=5;
+  A.master.connect(comp);comp.connect(c.destination);
+  A.dry=c.createGain();A.dry.connect(A.master);
+  A.rev=c.createConvolver();A.rev.buffer=impulse(c,2.4);const rv=c.createGain();rv.gain.value=.5;A.rev.connect(rv);rv.connect(A.master);
+  // léger souffle de vent en fond (bruit brun filtré, boucle sans couture)
+  const sr=c.sampleRate,L=sr*6,F=Math.floor(sr/2),raw=new Float32Array(L+F);let br=0;
+  for(let i=0;i<raw.length;i++){br=.985*br+.015*(Math.random()*2-1);raw[i]=br*8}
+  const buf=c.createBuffer(1,L,sr),d=buf.getChannelData(0);
+  for(let i=0;i<L;i++)d[i]=i<F?raw[i]*(i/F)+raw[L+i]*(1-i/F):raw[i];
+  const ns=c.createBufferSource();ns.buffer=buf;ns.loop=true;
+  const bp=c.createBiquadFilter();bp.type='bandpass';bp.frequency.value=600;bp.Q.value=.5;
+  A.amb=c.createGain();A.amb.gain.value=0;ns.connect(bp);bp.connect(A.amb);A.amb.connect(A.master);ns.start();
+  c.onstatechange=stat;
+}
+function audioOn(){
+  const sess=!!navigator.audioSession;
+  try{if(sess)navigator.audioSession.type='playback'}catch(e){}
+  if(!sess){if(!keep){keep=new Audio(silentWav());keep.loop=true}keep.play().catch(()=>{})}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  if(!A.ctx)build(new C());
+  if(A.ctx.state!=='running')A.ctx.resume().catch(()=>{});
+  const s=A.ctx.createBufferSource();s.buffer=A.ctx.createBuffer(1,1,22050);s.connect(A.ctx.destination);s.start(0);
+  setTimeout(stat,300);
+}
+function audioOff(){if(keep)keep.pause();try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}}
+
+/* Chants d'oiseaux synthétisés : chaque oiseau a un petit répertoire de phrases qu'il répète avec des variations */
+function curve(f0,f1,sh){const n=24,o=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1);
+  o[i]=sh==='arch'?f0+(f1-f0)*Math.sin(Math.PI*x):sh==='wave'?f0*Math.pow(f1/f0,x)*(1+.06*Math.sin(6*Math.PI*x)):f0*Math.pow(f1/f0,x)}return o}
+function tone(v,t,n,j){
+  const c=A.ctx,o=c.createOscillator(),g=c.createGain(),d=n.d,at=Math.min(.012,d*.25),rl=Math.min(.035,d*.4);
+  o.frequency.setValueCurveAtTime(curve(n.f0*j,n.f1*j,n.sh),t,d);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(n.a,t+at);g.gain.setValueAtTime(n.a,t+d-rl);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g);g.connect(v.in);
+  if(n.vib){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=n.vib[0];lg.gain.value=n.f0*j*n.vib[1];l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d+.02)}
+  o.start(t);o.stop(t+d+.02);
+}
+const SP={
+  merle(){const b=rnd(1500,2200),ns=[];let o=0;
+    for(let i=ri(3,6);i--;){const d=rnd(.12,.3),f0=b*rnd(.8,1.4);ns.push({o,d,f0,f1:f0*rnd(.78,1.3),sh:pick(['arch','g','wave']),a:rnd(.45,.8),vib:[rnd(5,8),.012]});o+=d+rnd(.03,.1)}
+    if(Math.random()<.75)for(let i=ri(3,7);i--;){const d=rnd(.03,.07),f0=rnd(4000,6400);ns.push({o,d,f0,f1:f0*rnd(.65,1.3),sh:'g',a:rnd(.12,.25)});o+=d+rnd(.012,.035)}
+    return ns},
+  mesange(){const hi=rnd(4800,6200),lo=hi*rnd(.6,.74),ns=[];let o=0;
+    for(let i=ri(3,6);i--;){ns.push({o,d:.075,f0:hi,f1:hi*.93,sh:'g',a:.5});o+=.11;ns.push({o,d:.12,f0:lo,f1:lo*.98,sh:'g',a:.55});o+=.2}
+    return ns},
+  rougegorge(){const ns=[];let o=0;
+    for(let i=ri(6,12);i--;){const d=rnd(.04,.16),f0=rnd(2600,7200);ns.push({o,d,f0,f1:f0*rnd(.6,1.5),sh:pick(['g','arch','wave']),a:rnd(.25,.6),vib:Math.random()<.3?[rnd(25,45),.03]:0});o+=d+rnd(.015,.07)}
+    return ns},
+  pinson(){const ns=[];let o=0,f=rnd(5600,6400),gap=.13;
+    for(let i=ri(4,6);i--;){ns.push({o,d:.05,f0:f,f1:f*.82,sh:'g',a:.4});o+=gap;gap*=.88;f*=.96}
+    f=rnd(3500,4100);for(let i=ri(3,4);i--;){ns.push({o,d:.06,f0:f,f1:f*.75,sh:'g',a:.5});o+=.085}
+    ns.push({o:o+.02,d:.28,f0:rnd(2600,3000),f1:rnd(4400,5000),sh:'arch',a:.55});
+    return ns},
+  troglodyte(){const ns=[];let o=0;
+    for(let s=ri(3,5);s--;){const f=rnd(4500,7500),k=ri(6,14),d=rnd(.022,.035);for(let i=0;i<k;i++){ns.push({o,d,f0:f,f1:f*rnd(.7,.85),sh:'g',a:.32});o+=d+.012}o+=.04}
+    return ns},
+  tourterelle(){const f=rnd(480,560),ns=[];let o=0;
+    [[.3,.9],[.55,1.05],[.28,.95]].forEach(([d,m])=>{ns.push({o,d,f0:f*m,f1:f*m*1.08,sh:'arch',a:.5,vib:[4,.01]});o+=d+.12});
+    return ns}
+};
+// [espèce, position gauche/droite, distance, pause entre deux chants (s)]
+const CAST=[['merle',-.35,.15,[3,7]],['rougegorge',.5,.3,[2,6]],['mesange',.15,.5,[4,9]],['pinson',-.7,.55,[5,10]],['merle',.75,.8,[6,12]],['troglodyte',.85,.7,[9,18]],['rougegorge',-.55,.85,[6,13]],['tourterelle',-.15,.92,[14,28]]];
+function ramp(pm,t,sec,to,pw){pm.cancelScheduledValues(t);const n=48,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=to*Math.pow(i/(n-1),pw);pm.setValueAtTime(0,t);pm.setValueCurveAtTime(a,t+.01,sec)}
+function sched(){const c=A.ctx,t=c.currentTime;for(const v of A.voices){let k=0;while(v.next<t+.8&&k++<4){const st=Math.max(v.next,t+.05),rep=pick(v.reps),j=rnd(.97,1.03);let end=0;for(const n of rep){tone(v,st+n.o,n,j);end=Math.max(end,n.o+n.d)}v.next=st+end+rnd(v.gap[0],v.gap[1])}}}
+function birdsKill(){clearInterval(A.timer);A.timer=null;for(const v of A.voices){try{v.out.disconnect();v.send.disconnect()}catch(e){}}A.voices=[]}
+function birdsStart(ms,vol){
+  const c=A.ctx;if(!c)return;if(c.state!=='running')c.resume().catch(()=>{});
+  birdsKill();
+  const t=c.currentTime,sec=Math.max(1,ms/1000),lv=vol/100;
+  A.voices=CAST.map(([sp,pan,dist,gap],i)=>{
+    const g=c.createGain();g.gain.value=1-dist*.6;const send=c.createGain();send.gain.value=.12+dist*.55;
+    let out=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan;g.connect(p);out=p}
+    out.connect(A.dry);out.connect(send);send.connect(A.rev);
+    return {in:g,out,send,gap,reps:[0,1,2].map(()=>SP[sp]()),next:t+(i===0?.3:i===1?sec*.15+2:rnd(.2,1)*sec+i)};
+  });
+  ramp(A.master.gain,t,sec,lv*.85,2);ramp(A.amb.gain,t,sec,lv*.08,1);
+  A.timer=setInterval(sched,200);sched();
+}
+function birdsStop(){
+  if(!A.ctx)return;const t=A.ctx.currentTime;
+  for(const pm of [A.master.gain,A.amb.gain]){try{const v=pm.value;pm.cancelScheduledValues(t);pm.setValueAtTime(v,t);pm.linearRampToValueAtTime(0,t+1.5)}catch(e){pm.value=0}}
+  clearInterval(A.timer);A.timer=null;const vs=A.voices;A.voices=[];
+  setTimeout(()=>vs.forEach(v=>{try{v.out.disconnect();v.send.disconnect()}catch(e){}}),2500);
+}
+
+/* ---------- Déroulé du réveil ---------- */
+const night=$('#night'),panel=$('#panel'),clock=$('#clock');
+let run=null,peekT=0,panelT=0,offT=0,lastMin=-1;
+function show(on){night.classList.toggle('on',on);$('#setup').hidden=on;document.body.style.overflow=on?'hidden':''}
+function msg(t){$('#msg').textContent=t}
+function stat(){
+  if(!run)return;
+  const s=[wl?'Écran maintenu éveillé ✓':!vid.paused?'Écran maintenu par la vidéo de secours':'Maintien de l’écran non confirmé : touche l’écran pour réessayer'];
+  s.push(A.ctx&&A.ctx.state==='running'?'Son prêt ✓':'Son en attente : touche l’écran');
+  $('#pstat').textContent=s.join(' · ');
+}
+function openPanel(ms){
+  $('#pinfo').textContent=run.test?'Test : 30 s d’aube, puis les oiseaux.':'Réveil à '+hm(run.wake)+' · aube dès '+hm(run.wake-run.dawnMs);
+  stat();panel.hidden=false;clearTimeout(panelT);panelT=setTimeout(()=>{panel.hidden=true;resetOff()},ms);
+}
+function resetOff(){offT=0;$('#off').textContent='Désactiver'}
+function ui(){
+  const s=run.state;
+  $('#ringui').hidden=!(s==='ring'||s==='snooze');$('#snooze').hidden=s!=='ring';
+  $('#snooze').textContent='Snooze '+(run.test?'15 s':Math.round(run.snoozeMs/6e4)+' min');
+  $('#doneui').hidden=s!=='done';
+  night.classList.toggle('big',s==='ring'||s==='snooze'||s==='done');
+  if(s!=='night'&&s!=='dawn')panel.hidden=true;
+  if(s!=='ring')msg('');
+}
+function arm(test){
+  audioOn();awakeOn();
+  const now=Date.now();
+  if(test)run={test:true,wake:now+30000,dawnMs:30000,rampMs:12000,snoozeMs:15000};
+  else{const w=nextWake(cfg.wake);run={wake:w,dawnMs:Math.min(cfg.dawn*6e4,w-now),rampMs:cfg.ramp*6e4,snoozeMs:cfg.snooze*6e4}}
+  Object.assign(run,{vol:cfg.vol,clock:cfg.clock,state:'night',pauses:[],last:now});
+  if(!run.test)ls.set(RUN,run);
+  lastMin=-1;ui();show(true);openPanel(8000);tick();
+}
+function disarm(){birdsStop();awakeOff();audioOff();run=null;ls.set(RUN,null);night.style.backgroundColor='#000';show(false);refresh()}
+function startBirds(ms){
+  if(!A.ctx||A.ctx.state==='closed'){msg('Touche l’écran pour lancer les oiseaux');return}
+  birdsStart(ms,run.vol);
+  setTimeout(()=>{if(run&&run.state==='ring'&&A.ctx.state!=='running')msg('Touche l’écran pour lancer les oiseaux')},1500);
+}
+function ring(now){run.state='ring';run.ringAt=now;run.p0=1;ui();startBirds(run.rampMs)}
+function snooze(){run.state='snooze';run.until=Date.now()+run.snoozeMs;birdsStop();ui();tick()}
+function resumeRing(now){run.state='ring';run.ringAt=now;run.p0=SNZ_P;ui();startBirds(run.test?6000:60000)}
+function stop(){
+  birdsStop();run.state='done';ls.set(RUN,null);ui();
+  const ps=run.pauses.map(([a,b])=>'de '+hm(a)+' à '+hm(b)).slice(0,2);
+  $('#hello').textContent=run.test?'Test terminé':'Bonjour';
+  $('#dnote').textContent=ps.length?'Attention : la page a été mise en pause '+ps.join(', ')+'. L’écran s’est sans doute verrouillé.':'';
+  $('#again').textContent=(run.test?'Activer le réveil de ':'Réarmer pour demain, ')+hm(nextWake(cfg.wake));
+  setTimeout(()=>{if(run&&run.state==='done'){awakeOff();audioOff()}},2000);
+  tick();
+}
+function tick(){
+  if(!run)return;
+  const now=Date.now();
+  if(now-run.last>20000&&run.state!=='done')run.pauses.push([run.last,now]);
+  run.last=now;
+  let p=0;const ds=run.wake-run.dawnMs;
+  if((run.state==='night'||run.state==='dawn')&&now>=run.wake)ring(now);
+  if(run.state==='night'||run.state==='dawn'){run.state=now>=ds?'dawn':'night';p=now>=ds?(now-ds)/run.dawnMs:0}
+  else if(run.state==='ring'){p=run.p0+(1-run.p0)*Math.min(1,(now-run.ringAt)/45000);if(now-run.ringAt>(run.test?9e4:36e5))return stop()}
+  else if(run.state==='snooze'){p=SNZ_P;if(now>=run.until)resumeRing(now)}
+  else p=1;
+  render(p,now);
+}
+function render(p,now){
+  const [r,g,b]=col(p),L=(.2126*r+.7152*g+.0722*b)/255,s=run.state,dim=s==='night'||s==='dawn';
+  night.style.backgroundColor=`rgb(${r},${g},${b})`;
+  clock.style.color=L<.05?['rgb(44,9,4)','rgb(92,22,8)','rgb(92,22,8)'][run.clock]:dim?'rgba(30,8,0,.45)':'#3b1c0a';
+  clock.style.opacity=dim&&run.clock===2&&now>peekT?'0':'1';
+  $('#ctime').textContent=hm(now);
+  $('#csub').textContent=dim?'réveil '+hm(run.wake):s==='snooze'?'Snooze · reprise à '+hm(run.until):'';
+  const mi=Math.floor(now/6e4);
+  if(mi!==lastMin){lastMin=mi;const dx=dim?ri(-16,16):0,dy=dim?ri(-22,22):0;clock.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`}
+}
+
+/* ---------- Interactions ---------- */
+$('#arm').addEventListener('click',()=>arm(false));
+$('#test').addEventListener('click',()=>arm(true));
+$('#snooze').addEventListener('click',()=>{audioOn();snooze()});
+$('#stop').addEventListener('click',stop);
+$('#again').addEventListener('click',()=>arm(false));
+$('#back').addEventListener('click',disarm);
+$('#close').addEventListener('click',()=>{panel.hidden=true;resetOff()});
+$('#off').addEventListener('click',()=>{
+  if(offT&&Date.now()<offT)return disarm();
+  offT=Date.now()+4000;$('#off').textContent='Toucher encore';openPanel(8000);setTimeout(()=>{if(offT&&Date.now()>=offT)resetOff()},4100);
+});
+night.addEventListener('click',e=>{
+  if(!run)return;
+  if(run.state!=='done'){audioOn();awakeOn()}
+  if(e.target.closest('button'))return;
+  const s=run.state;
+  if(s==='night'||s==='dawn'){peekT=Date.now()+6000;if(panel.hidden)openPanel(8000);else{panel.hidden=true;resetOff()}}
+  if(s==='ring'&&!A.timer)startBirds(8000);
+  if(s==='ring')msg('');
+  tick();
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run&&run.state!=='done'){awakeOn();tick()}});
+
+/* Reprise si la page a été rechargée pendant la nuit */
+const saved=ls.get(RUN);
+if(saved&&saved.wake&&Date.now()<saved.wake+36e5){
+  run=Object.assign(saved,{state:'night',pauses:[],last:Date.now()});
+  ui();show(true);openPanel(20000);
+  $('#pinfo').textContent='Réveil de '+hm(run.wake)+' repris. Touche l’écran pour réactiver le son et garder l’écran allumé.';
+  tick();
+}
+refresh();
+setInterval(()=>{if(run)tick();else refresh()},1000);
+}
+</script>
+</body>
+</html>
